@@ -27,6 +27,11 @@ authentication.
 - **Dashboard** (`/dashboard`): register/log in with email and password, add sites, copy
   the embed code, see online now, total visits and the last 7 days, and change widget
   settings (what to show, theme, position, allowed domain).
+- **Visitor locations**: on Vercel, the tracking API reads Vercel's free IP geolocation
+  headers (`x-vercel-ip-country`, `x-vercel-ip-country-region`, `x-vercel-ip-city`) and
+  stores only the country, region and city. IP addresses are never stored. The dashboard
+  shows online visitors by country and the top countries and regions/cities of the last
+  30 days. Locally these headers are absent, so visits show as "Unknown".
 
 ### Embed options
 
@@ -49,7 +54,8 @@ and Node.js 20.9 or later for local development.
    close to your visitors.
 2. Open **SQL Editor**, paste the contents of
    [`supabase/migrations/20261210000000_init.sql`](supabase/migrations/20261210000000_init.sql)
-   and click **Run**.
+   and click **Run**. Then do the same, in order, for each later file in
+   `supabase/migrations/` (for example `20261211000000_visitor_locations.sql`).
    (Or with the Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`.)
 3. Open **Project Settings > API** (called **API Keys** in newer dashboards) and copy:
    - the **Project URL**

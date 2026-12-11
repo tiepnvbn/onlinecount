@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { corsHeaders, json, originAllowed, readPayload } from "@/lib/tracking";
+import { corsHeaders, json, originAllowed, readLocation, readPayload } from "@/lib/tracking";
 
 // A visitor counts as online if they sent a heartbeat within this window.
 // The widget sends one every 25 seconds; background tabs may slow to one a minute.
@@ -25,12 +25,24 @@ export async function POST(request: Request) {
   if (!site) return json({ error: "unknown_site" }, 404);
   if (!originAllowed(request, site.domain)) return json({ error: "origin_not_allowed" }, 403);
 
-  const { data, error } = await supabase.rpc("track_visit", {
+  const base = {
     p_site_key: payload.k,
     p_visitor_id: payload.v,
     p_new_visit: payload.n,
     p_online_secs: ONLINE_WINDOW_SECONDS,
+  };
+  const loc = readLocation(request);
+  let { data, error } = await supabase.rpc("track_visit", {
+    ...base,
+    p_country: loc.country,
+    p_region: loc.region,
+    p_city: loc.city,
   });
+  // Until the visitor_locations migration has run, the database only has the
+  // old function. Keep counting without locations instead of failing.
+  if (error?.code === "PGRST202") {
+    ({ data, error } = await supabase.rpc("track_visit", base));
+  }
   if (error || !data) return json({ error: "server_error" }, 500);
 
   const r = data as {
