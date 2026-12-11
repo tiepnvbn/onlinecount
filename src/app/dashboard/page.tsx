@@ -21,7 +21,12 @@ export default async function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Your sites</h1>
-          <p className="text-sm text-zinc-500">Signed in as {user.email}</p>
+          <p className="text-sm text-zinc-500">
+            Signed in as {user.email} ·{" "}
+            <Link href="/dashboard/account" className="link">
+              Account settings
+            </Link>
+          </p>
         </div>
         <form action={logout}>
           <button className="btn btn-secondary">Log out</button>
