@@ -48,3 +48,29 @@ export function json(body: unknown, status = 200) {
     headers: { ...corsHeaders, "Cache-Control": "no-store" },
   });
 }
+
+export type VisitorLocation = { country: string | null; region: string | null; city: string | null };
+
+/**
+ * Reads the visitor's approximate location from Vercel's IP geolocation
+ * headers. Only the country, region and city are kept; the IP itself is never
+ * stored. Off Vercel (e.g. local dev) these headers are absent and all fields
+ * are null.
+ */
+export function readLocation(request: Request): VisitorLocation {
+  const h = request.headers;
+  const country = h.get("x-vercel-ip-country")?.toUpperCase() ?? "";
+  const region = h.get("x-vercel-ip-country-region")?.toUpperCase() ?? "";
+  let city = h.get("x-vercel-ip-city") ?? "";
+  try {
+    city = decodeURIComponent(city);
+  } catch {
+    city = "";
+  }
+  city = city.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 100);
+  return {
+    country: /^[A-Z]{2}$/.test(country) ? country : null,
+    region: /^[A-Z0-9]{1,10}$/.test(region) ? region : null,
+    city: city || null,
+  };
+}

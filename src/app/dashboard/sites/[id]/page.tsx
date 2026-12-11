@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSite } from "../../actions";
 import { CopyButton } from "./copy-button";
+import { Locations, loadLocations } from "./locations";
 import { SettingsForm } from "./settings-form";
 
 const ONLINE_WINDOW_MS = 90_000;
@@ -49,7 +50,10 @@ export default async function SitePage({ params }: PageProps<"/dashboard/sites/[
   const { data: site } = await supabase.from("sites").select("*").eq("id", id).maybeSingle();
   if (!site) notFound();
 
-  const { online, days, max } = await loadStats(supabase, id);
+  const [{ online, days, max }, locations] = await Promise.all([
+    loadStats(supabase, id),
+    loadLocations(supabase, id, ONLINE_WINDOW_MS),
+  ]);
 
   const snippet = `<script async src="${await appUrl()}/embed.js" data-site="${site.site_key}"></script>`;
   return (
@@ -91,6 +95,8 @@ export default async function SitePage({ params }: PageProps<"/dashboard/sites/[
           ))}
         </div>
       </div>
+
+      <Locations data={locations} />
 
       <div className="card space-y-3">
         <div className="flex items-center justify-between">
