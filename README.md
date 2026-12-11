@@ -30,8 +30,8 @@ authentication.
 - **Visitor locations**: on Vercel, the tracking API reads Vercel's free IP geolocation
   headers (`x-vercel-ip-country`, `x-vercel-ip-country-region`, `x-vercel-ip-city`) and
   stores only the country, region and city. IP addresses are never stored. The dashboard
-  shows online visitors by country and the top countries and regions/cities of the last
-  30 days. Locally these headers are absent, so visits show as "Unknown".
+  shows a world map shaded by visitors per country (online now or the last 30 days),
+  plus the top countries and regions/cities of the last 30 days. Locally these headers are absent, so visits show as "Unknown".
 
 ### Embed options
 
