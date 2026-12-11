@@ -1,25 +1,11 @@
+import { countryName, flag } from "@/lib/geo/names";
 import type { createClient } from "@/lib/supabase/server";
+import { type MapMode, WorldMap } from "./world-map";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const DAYS = 30;
 const TOP = 10;
-
-const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
-
-function countryName(code: string) {
-  if (!code) return "Unknown";
-  try {
-    return countryNames.of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
-
-function flag(code: string) {
-  if (!/^[A-Z]{2}$/.test(code)) return "🌐";
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
-}
 
 type Row = { label: string; country: string; count: number };
 
@@ -69,7 +55,16 @@ export async function loadLocations(supabase: Supabase, siteId: string, onlineWi
     add(onlineNow, c, countryName(c), c, 1);
   }
 
-  return { countries: top(countries), places: top(places), online: top(onlineNow) };
+  const counts = (map: Map<string, Row>) =>
+    Object.fromEntries([...map.values()].filter((r) => r.country).map((r) => [r.country, r.count]));
+
+  return {
+    countries: top(countries),
+    places: top(places),
+    online: top(onlineNow),
+    onlineCounts: counts(onlineNow),
+    recentCounts: counts(countries),
+  };
 }
 
 function List({ title, rows, empty }: { title: string; rows: Row[]; empty: string }) {
@@ -101,7 +96,15 @@ function List({ title, rows, empty }: { title: string; rows: Row[]; empty: strin
   );
 }
 
-export function Locations({ data }: { data: Awaited<ReturnType<typeof loadLocations>> }) {
+export function Locations({
+  data,
+  mapMode,
+  basePath,
+}: {
+  basePath: string;
+  data: Awaited<ReturnType<typeof loadLocations>>;
+  mapMode: MapMode;
+}) {
   return (
     <div className="card">
       <h2 className="mb-4 font-semibold">Visitor locations</h2>
@@ -111,10 +114,26 @@ export function Locations({ data }: { data: Awaited<ReturnType<typeof loadLocati
           <code>20261211000000_visitor_locations.sql</code> migration in the Supabase SQL Editor.
         </p>
       ) : (
-        <div className="grid gap-6 md:grid-cols-3">
-          <List title="Online now" rows={data.online} empty="Nobody online right now." />
-          <List title={`Countries, last ${DAYS} days`} rows={data.countries} empty="No visits yet." />
-          <List title={`Regions and cities, last ${DAYS} days`} rows={data.places} empty="No visits yet." />
+        <div className="space-y-6">
+          <WorldMap
+            basePath={basePath}
+            mode={mapMode}
+            counts={mapMode === "online" ? data.onlineCounts : data.recentCounts}
+            unit={mapMode === "online" ? "online" : "visits"}
+          />
+          <div className="grid gap-6 md:grid-cols-3">
+            <List title="Online now" rows={data.online} empty="Nobody online right now." />
+            <List
+              title={`Countries, last ${DAYS} days`}
+              rows={data.countries}
+              empty="No visits yet."
+            />
+            <List
+              title={`Regions and cities, last ${DAYS} days`}
+              rows={data.places}
+              empty="No visits yet."
+            />
+          </div>
         </div>
       )}
       <p className="mt-4 text-xs text-zinc-500">
