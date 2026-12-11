@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { UserMenu } from "@/components/user-menu";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -21,9 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="inline-block h-2.5 w-2.5 rounded-full bg-green-500" />
               OnlineCount
             </Link>
-            <Link href="/dashboard" className="text-sm text-zinc-600 hover:text-zinc-900">
-              Dashboard
-            </Link>
+            <UserMenu />
           </nav>
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4">{children}</main>
