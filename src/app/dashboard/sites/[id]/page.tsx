@@ -4,6 +4,7 @@ import { appUrl } from "@/lib/app-url";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSite } from "../../actions";
 import { CopyButton } from "./copy-button";
+import { Locations, loadLocations } from "./locations";
 import { SettingsForm } from "./settings-form";
 
 const ONLINE_WINDOW_MS = 90_000;
@@ -34,14 +35,21 @@ async function loadStats(supabase: Supabase, siteId: string) {
   return { online: online ?? 0, days, max: Math.max(1, ...days.map((d) => d.visits)) };
 }
 
-export default async function SitePage({ params }: PageProps<"/dashboard/sites/[id]">) {
+export default async function SitePage({
+  params,
+  searchParams,
+}: PageProps<"/dashboard/sites/[id]">) {
   const { id } = await params;
+  const mapMode = (await searchParams).map === "30d" ? "30d" : "online";
   const supabase = await createClient();
 
   const { data: site } = await supabase.from("sites").select("*").eq("id", id).maybeSingle();
   if (!site) notFound();
 
-  const { online, days, max } = await loadStats(supabase, id);
+  const [{ online, days, max }, locations] = await Promise.all([
+    loadStats(supabase, id),
+    loadLocations(supabase, id, ONLINE_WINDOW_MS),
+  ]);
 
   const snippet = `<script async src="${await appUrl()}/embed.js" data-site="${site.site_key}"></script>`;
   return (
@@ -83,6 +91,8 @@ export default async function SitePage({ params }: PageProps<"/dashboard/sites/[
           ))}
         </div>
       </div>
+
+      <Locations data={locations} mapMode={mapMode} basePath={`/dashboard/sites/${id}`} />
 
       <div className="card space-y-3">
         <div className="flex items-center justify-between">

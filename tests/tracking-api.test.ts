@@ -55,6 +55,23 @@ test("visits are also kept per day", async () => {
   expect(rows).toEqual([{ visits: 2 }]);
 });
 
+test("visits are also kept per place, with the city name decoded", async () => {
+  const site = await addSite(db);
+  const heartbeat = (v: string, n: boolean) => {
+    const req = request({ k: site.key, v, n });
+    req.headers.set("x-vercel-ip-country", "VN");
+    req.headers.set("x-vercel-ip-country-region", "HN");
+    req.headers.set("x-vercel-ip-city", "H%C3%A0%20N%E1%BB%99i");
+    return track(req);
+  };
+  await heartbeat(ANN, true);
+  await heartbeat(ANN, false);
+  await heartbeat(BOB, true);
+  const { rows } = await db.query(
+    "select country, region, city, visits::int from public.site_daily_locations where site_id = $1", [site.id]);
+  expect(rows).toEqual([{ country: "VN", region: "HN", city: "Hà Nội", visits: 2 }]);
+});
+
 test("a visitor stays online between heartbeats and drops off after 90 seconds", async () => {
   const site = await addSite(db);
   await beat(site.key, ANN, true);

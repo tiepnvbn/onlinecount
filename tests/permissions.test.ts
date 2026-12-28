@@ -21,6 +21,15 @@ test("owners see their own sites only", async () => {
   expect(rows).toEqual([{ id: mine.id }]);
 });
 
+test("owners see where their own visitors are from, not other owners' visitors", async () => {
+  const mine = await addSite(db);
+  const other = await addSite(db);
+  for (const site of [mine, other])
+    await db.query("select public.track_visit($1, 'visitor-1', true, 90, 'VN')", [site.key]);
+  const { rows } = await as("authenticated", mine.owner, "select site_id from public.site_daily_locations");
+  expect(rows).toEqual([{ site_id: mine.id }]);
+});
+
 test("a signed-out visitor sees no sites", async () => {
   await addSite(db);
   expect((await as("anon", "", "select id from public.sites")).rows).toEqual([]);

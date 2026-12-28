@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
-/** The parts of Supabase that the migration expects to exist. */
+/** The parts of Supabase that the migrations expect to exist. */
 const SUPABASE = `
   create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth;
@@ -13,13 +13,14 @@ const SUPABASE = `
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `;
 
-const migration = readFileSync(
-  new URL("../supabase/migrations/20261210000000_init.sql", import.meta.url), "utf8");
+const folder = new URL("../supabase/migrations/", import.meta.url);
+const migrations = readdirSync(folder).filter((f) => f.endsWith(".sql")).sort()
+  .map((f) => readFileSync(new URL(f, folder), "utf8"));
 
 export async function createDb() {
   const db = await PGlite.create();
   await db.exec(SUPABASE);
-  await db.exec(migration);
+  for (const sql of migrations) await db.exec(sql);
   return db;
 }
 
