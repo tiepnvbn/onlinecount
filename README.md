@@ -90,6 +90,12 @@ that off in **Authentication > Sign In / Providers > Email > Confirm email**.
    Vercel URL and add `https://your-app.vercel.app/auth/confirm` to **Redirect URLs**, so
    the confirmation email links back to your app.
 
+## Tests
+
+`npm test` runs the tracking API against the real SQL migration in an in-memory Postgres
+(PGlite), so it needs no Supabase project. It covers how visits and online visitors are
+counted, the allowed domain, and what owners and browsers may read or change.
+
 ## Project layout
 
 ```
@@ -102,6 +108,7 @@ src/app/auth/confirm/route.ts       email confirmation callback
 src/lib/supabase/server.ts          Supabase clients (user session and service role)
 src/proxy.ts                        refreshes the session, protects /dashboard
 supabase/migrations/                database schema, RLS policies and SQL functions
+tests/                              tests, run with Vitest
 ```
 
 ## Limits and next steps
