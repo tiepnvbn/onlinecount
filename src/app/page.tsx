@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { appUrl } from "@/lib/app-url";
 
-export default function Home() {
+export default async function Home() {
+  const url = await appUrl();
   return (
     <section className="py-20">
       <h1 className="text-4xl font-bold tracking-tight">
@@ -15,7 +17,7 @@ export default function Home() {
         <Link href="/login" className="btn btn-secondary">Log in</Link>
       </div>
       <pre className="mt-12 overflow-x-auto rounded-lg bg-zinc-900 p-4 text-sm text-zinc-100">
-        {`<script async src="https://your-app.vercel.app/embed.js" data-site="YOUR_SITE_KEY"></script>`}
+        {`<script async src="${url}/embed.js" data-site="YOUR_SITE_KEY"></script>`}
       </pre>
     </section>
   );

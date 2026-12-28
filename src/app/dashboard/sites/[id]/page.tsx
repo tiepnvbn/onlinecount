@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { appUrl } from "@/lib/app-url";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSite } from "../../actions";
 import { CopyButton } from "./copy-button";
@@ -8,14 +8,6 @@ import { Locations, loadLocations } from "./locations";
 import { SettingsForm } from "./settings-form";
 
 const ONLINE_WINDOW_MS = 90_000;
-
-async function appUrl() {
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
